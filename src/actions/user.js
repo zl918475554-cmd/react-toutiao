@@ -24,3 +24,6 @@ export const signOut = createAction('SIGN_OUT')
 
 //设置菜单
 export const setFooterList = createAction('SET_FOOTER_LIST')
+
+//更新footerBarList顺序
+export const updateFooterBarOrder = createAction('UPDATE_FOOTER_BAR_ORDER')

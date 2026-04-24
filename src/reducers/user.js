@@ -41,6 +41,10 @@ export const user = handleActions({
     SET_FOOTER_LIST: (state, action) => {
         state.footerBarList[3] = action.payload
         return {...state}
+    },
+    UPDATE_FOOTER_BAR_ORDER: (state, action) => {
+        state.footerBarList = action.payload
+        return {...state}
     }
 
 }, state)
