@@ -9,66 +9,80 @@ import { updateFooterBarOrder } from 'actions/user'
 export default class extends React.Component {
     state = {
         dragIndex: null,
-        overIndex: null
+        overIndex: null,
+        isDragging: false
     }
 
     skipView = path => {
-        this.props.history.push(path)
+        if (!this.state.isDragging) {
+            this.props.history.push(path)
+        }
     }
 
-    handleDragStart = (index) => {
-        this.setState({ dragIndex: index })
+    handleTouchStart = (e, index) => {
+        const touch = e.touches[0]
+        this.touchStartX = touch.clientX
+        this.touchStartY = touch.clientY
+        this.startIndex = index
+        this.hasMoved = false
     }
 
-    handleDragOver = (e) => {
-        e.preventDefault()
+    handleTouchMove = (e) => {
+        const touch = e.touches[0]
+        const diffX = touch.clientX - this.touchStartX
+        const diffY = touch.clientY - this.touchStartY
+
+        if (Math.abs(diffX) > 5 || Math.abs(diffY) > 5) {
+            this.hasMoved = true
+            if (!this.state.isDragging) {
+                this.setState({ isDragging: true, dragIndex: this.startIndex })
+            }
+        }
+
+        if (this.state.isDragging) {
+            const element = document.elementFromPoint(touch.clientX, touch.clientY)
+            if (element) {
+                const liElement = element.closest('li')
+                if (liElement) {
+                    const index = parseInt(liElement.dataset.index, 10)
+                    if (!isNaN(index) && index !== this.state.overIndex) {
+                        this.setState({ overIndex: index })
+                    }
+                }
+            }
+        }
     }
 
-    handleDragEnter = (index) => {
-        this.setState({ overIndex: index })
-    }
-
-    handleDragLeave = () => {
-        this.setState({ overIndex: null })
-    }
-
-    handleDrop = (index) => {
-        const { dragIndex } = this.state
-        const { dispatch, state: { user: { footerBarList } } } = this.props
+    handleTouchEnd = () => {
+        const { dragIndex, overIndex } = this.state
+        const { state: { user: { footerBarList } }, updateFooterBarOrder } = this.props
         
-        if (dragIndex !== null && dragIndex !== index) {
+        if (this.hasMoved && dragIndex !== null && overIndex !== null && dragIndex !== overIndex) {
             const newList = [...footerBarList]
             const [removed] = newList.splice(dragIndex, 1)
-            newList.splice(index, 0, removed)
-            dispatch(updateFooterBarOrder(newList))
+            newList.splice(overIndex, 0, removed)
+            updateFooterBarOrder(newList)
         }
         
-        this.setState({ dragIndex: null, overIndex: null })
-    }
-
-    handleDragEnd = () => {
-        this.setState({ dragIndex: null, overIndex: null })
+        this.setState({ dragIndex: null, overIndex: null, isDragging: false })
     }
 
     render () {
         const {location: {pathname}, state: {user: {footerBarList}}} = this.props
-        const { dragIndex, overIndex } = this.state
+        const { dragIndex, overIndex, isDragging } = this.state
         return (
-            <footer className="df-c border-half-top footerbar-wrapper">
+            <footer className={`df-c border-half-top footerbar-wrapper ${isDragging ? 'dragging-mode' : ''}`}>
                 <ul className="cf">
                     {
                         footerBarList.map( (item, index) => (
                             <li 
-                                key={index} 
-                                className={`${item.path === pathname ? 'active':''} ${dragIndex === index ? 'dragging' : ''} ${overIndex === index ? 'drag-over' : ''}`}
+                                key={item.path} 
+                                data-index={index}
+                                className={`${item.path === pathname ? 'active':''} ${dragIndex === index ? 'dragging' : ''} ${overIndex === index && overIndex !== dragIndex ? 'drag-over' : ''}`}
                                 onClick={this.skipView.bind(this, item.path)}
-                                draggable
-                                onDragStart={() => this.handleDragStart(index)}
-                                onDragOver={this.handleDragOver}
-                                onDragEnter={() => this.handleDragEnter(index)}
-                                onDragLeave={this.handleDragLeave}
-                                onDrop={() => this.handleDrop(index)}
-                                onDragEnd={this.handleDragEnd}
+                                onTouchStart={(e) => this.handleTouchStart(e, index)}
+                                onTouchMove={this.handleTouchMove}
+                                onTouchEnd={this.handleTouchEnd}
                             >
                                 <Icon iconName={item.icon}></Icon>
                                 <div>{item.title}</div>
