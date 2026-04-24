@@ -19,18 +19,20 @@ export default class extends React.Component {
         }
     }
 
-    handleTouchStart = (e, index) => {
-        const touch = e.touches[0]
-        this.touchStartX = touch.clientX
-        this.touchStartY = touch.clientY
+    handleStart = (e, index) => {
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY
+        this.touchStartX = clientX
+        this.touchStartY = clientY
         this.startIndex = index
         this.hasMoved = false
     }
 
-    handleTouchMove = (e) => {
-        const touch = e.touches[0]
-        const diffX = touch.clientX - this.touchStartX
-        const diffY = touch.clientY - this.touchStartY
+    handleMove = (e) => {
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY
+        const diffX = clientX - this.touchStartX
+        const diffY = clientY - this.touchStartY
 
         if (Math.abs(diffX) > 5 || Math.abs(diffY) > 5) {
             this.hasMoved = true
@@ -40,7 +42,7 @@ export default class extends React.Component {
         }
 
         if (this.state.isDragging) {
-            const element = document.elementFromPoint(touch.clientX, touch.clientY)
+            const element = document.elementFromPoint(clientX, clientY)
             if (element) {
                 const liElement = element.closest('li')
                 if (liElement) {
@@ -53,7 +55,7 @@ export default class extends React.Component {
         }
     }
 
-    handleTouchEnd = () => {
+    handleEnd = () => {
         const { dragIndex, overIndex } = this.state
         const { state: { user: { footerBarList } }, updateFooterBarOrder } = this.props
         
@@ -80,9 +82,13 @@ export default class extends React.Component {
                                 data-index={index}
                                 className={`${item.path === pathname ? 'active':''} ${dragIndex === index ? 'dragging' : ''} ${overIndex === index && overIndex !== dragIndex ? 'drag-over' : ''}`}
                                 onClick={this.skipView.bind(this, item.path)}
-                                onTouchStart={(e) => this.handleTouchStart(e, index)}
-                                onTouchMove={this.handleTouchMove}
-                                onTouchEnd={this.handleTouchEnd}
+                                onTouchStart={(e) => this.handleStart(e, index)}
+                                onTouchMove={this.handleMove}
+                                onTouchEnd={this.handleEnd}
+                                onMouseDown={(e) => this.handleStart(e, index)}
+                                onMouseMove={this.handleMove}
+                                onMouseUp={this.handleEnd}
+                                onMouseLeave={this.handleEnd}
                             >
                                 <Icon iconName={item.icon}></Icon>
                                 <div>{item.title}</div>
