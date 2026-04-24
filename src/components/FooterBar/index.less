@@ -27,10 +27,16 @@
     .active {
         color: @theme-red;
     }
+    .dragging-mode li {
+        transition: transform 0.2s ease;
+    }
     .dragging {
-        opacity: 0.5;
+        opacity: 0.6;
+        transform: scale(0.95);
+        z-index: 100;
     }
     .drag-over {
-        background-color: #f0f0f0;
+        background-color: rgba(0, 0, 0, 0.05);
+        transform: scale(1.02);
     }
 }
